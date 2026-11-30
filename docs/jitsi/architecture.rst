@@ -44,6 +44,18 @@ ports 5222 (XMPP client), 5269 (XMPP server), and 5280 (XMPP BOSH). Most
 components, such as Jicofo and videobridges, connect to 5222. Nginx
 also proxies ``/http-bind`` and ``/xmpp-websocket`` to prosody's 5280.
 
+Specifically, videobridges and Jicofo meet in the ``jvbbrewery`` MUC
+(chat room). Only Jicofo may create it, and it is lost whenever prosody
+restarts. A videobridge that connects before Jicofo has created the room
+fails to join and, because of a Jitsi bug (`jitsi-videobridge#1247`_),
+never retries; it keeps running but is unusable. To work around this,
+each videobridge host runs ``jitsi-jvb-watchdog.timer``, which restarts
+``jitsi-jvb`` within a minute if its last join attempt failed. Jicofo is
+restarted automatically whenever prosody restarts (for example, when it
+is upgraded).
+
+.. _jitsi-videobridge#1247: https://github.com/jitsi/jitsi-videobridge/issues/1247
+
 **Jibri** is the Jitsi recording component, that records conferences. It
 works by starting a headless chrome browser that joins the conference as
 an invisible user.

@@ -62,6 +62,23 @@
     name: jitsi-jicofo
     enabled: true
 
+# Jicofo's unit Requires prosody, so stopping or restarting prosody stops or
+# restarts Jicofo; this makes starting prosody start Jicofo again too.
+- name: Create directory for prosody unit drop-ins
+  ansible.builtin.file:
+    path: /etc/systemd/system/prosody.service.d
+    state: directory
+    mode: "0755"
+
+- name: Make starting prosody also start Jicofo
+  ansible.builtin.copy:
+    content: |
+      [Unit]
+      Wants=jitsi-jicofo.service
+    dest: /etc/systemd/system/prosody.service.d/jitsi-jicofo.conf
+    mode: "0644"
+  notify: Restart Jicofo
+
 - name: Configure Jicofo
   ansible.builtin.template:
     src: jicofo.conf

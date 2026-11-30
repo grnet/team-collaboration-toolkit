@@ -231,6 +231,19 @@ To create a graph of the data in a Grafana dashboard:
    __active_rooms_exist__``.
  * In the query builder, under Options, select Legend = ``{{room}}``.
 
+The exporter also passes through Jicofo's
+``jitsi_jicofo_bridge_selector_bridge_count*`` metrics. If Jicofo sees
+no operational videobridge, conferences fail. An alerting rule for
+this is::
+
+    - alert: JitsiNoVideobridge
+      expr: >-
+        jitsi_jicofo_bridge_selector_bridge_count_operational < 1
+        or absent(jitsi_jicofo_bridge_selector_bridge_count_operational)
+      for: 5m
+
+(The metric is absent if Jicofo is down.)
+
 .. _prometheus_server_ips: https://aptikogeneral.readthedocs.io/en/latest/prometheus.html#parameters
 .. _prometheus_scrape_configs: https://aptikogeneral.readthedocs.io/en/latest/prometheus.html#parameters
 

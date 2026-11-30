@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart Jitsi Video Bridge if it is not in the brewery MUC
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/jitsi-jvb-watchdog

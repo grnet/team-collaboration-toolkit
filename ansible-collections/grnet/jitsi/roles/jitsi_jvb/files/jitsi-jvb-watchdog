@@ -1,0 +1,21 @@
+#!/bin/sh
+# Restart jitsi-jvb if its last attempt to join the brewery MUC failed.
+# JVB tries to join only once per XMPP connection and never retries, so it
+# stays running but unusable (jitsi/jitsi-videobridge#1247). This happens when
+# it reaches prosody before Jicofo has created the room, e.g. at boot or after
+# prosody restarts.
+
+systemctl is-active --quiet jitsi-jvb || exit 0
+invocation=$(systemctl show --property=InvocationID --value jitsi-jvb)
+[ -n "$invocation" ] || exit 0
+last=$(journalctl _SYSTEMD_INVOCATION_ID="$invocation" --output=cat --no-pager \
+    --reverse --grep='Failed to join the MUCs|Joined MUC: ' | head -n 1)
+case "$last" in
+    *"Failed to join the MUCs"*)
+        # Scanning a long journal can take seconds; don't restart a JVB that
+        # someone else restarted meanwhile.
+        [ "$(systemctl show --property=InvocationID --value jitsi-jvb)" = "$invocation" ] || exit 0
+        echo "JVB failed to join the brewery MUC; restarting jitsi-jvb"
+        systemctl restart jitsi-jvb
+        ;;
+esac

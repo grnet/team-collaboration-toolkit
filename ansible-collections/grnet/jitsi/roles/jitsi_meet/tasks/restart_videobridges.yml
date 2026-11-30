@@ -1,0 +1,18 @@
+---
+# Jicofo may not have created the brewery MUC yet when its REST port opens;
+# if a videobridge joins too early, jitsi-jvb-watchdog restarts it.
+- name: Wait for Jicofo to be up
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 8888
+    timeout: 60
+
+# try-restart leaves stopped videobridges alone; rc 5 means the unit doesn't
+# exist yet (first deployment, jitsi_jvb hasn't run).
+- name: Restart videobridges
+  ansible.builtin.command: systemctl try-restart jitsi-jvb  # noqa: command-instead-of-module
+  delegate_to: "{{ item }}"
+  loop: "{{ groups[jitsi_jvb_group] }}"
+  register: jitsi_meet_restart_videobridges
+  changed_when: jitsi_meet_restart_videobridges.rc == 0
+  failed_when: jitsi_meet_restart_videobridges.rc not in [0, 5]

@@ -1,15 +1,21 @@
 ---
 
+# Prosody must restart before Jicofo, and videobridges after Jicofo has
+# recreated the brewery MUC; see roles/jitsi_jvb/files/jitsi-jvb-watchdog.
+- name: Restart prosody
+  ansible.builtin.service:
+    name: prosody
+    state: restarted
+  notify: Restart videobridges
+
 - name: Restart Jicofo
   ansible.builtin.service:
     name: jitsi-jicofo
     state: restarted
     daemon-reload: true
 
-- name: Restart prosody
-  ansible.builtin.service:
-    name: prosody
-    state: restarted
+- name: Restart videobridges
+  ansible.builtin.include_tasks: restart_videobridges.yml
 
 - name: Restart jitsi-prometheus-exporter
   ansible.builtin.service:

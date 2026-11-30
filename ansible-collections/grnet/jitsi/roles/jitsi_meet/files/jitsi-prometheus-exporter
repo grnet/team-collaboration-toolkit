@@ -10,23 +10,43 @@ app = Flask(__name__)
 
 @app.route('/metrics')
 def metrics():
-    # Fetch data from the room census API
-    url = 'http://localhost:5280/room-census'
-    response = requests.get(url)
-    census_data = response.json()
-
-    # Prepare Prometheus metrics format
     output = []
-    active_rooms_exist = int(bool(census_data["room_census"]))
-    output.append(
-        'jitsi_room_participants{room="__active_rooms_exist__"} '
-        f"{active_rooms_exist}"
-    )
-    for room in census_data["room_census"]:
+
+    # Fetch data from the room census API. If prosody is unreachable these
+    # metrics are absent, but Jicofo's below are still reported.
+    try:
+        census_data = requests.get(
+            "http://localhost:5280/room-census", timeout=5
+        ).json()
+    except (requests.RequestException, ValueError):
+        census_data = None
+    if census_data is not None:
+        active_rooms_exist = int(bool(census_data["room_census"]))
         output.append(
-            f'jitsi_room_participants{{room="{room["room_name"]}"}} '
-            f'{room["participants"]}'
+            'jitsi_room_participants{room="__active_rooms_exist__"} '
+            f"{active_rooms_exist}"
         )
+        for room in census_data["room_census"]:
+            output.append(
+                f'jitsi_room_participants{{room="{room["room_name"]}"}} '
+                f'{room["participants"]}'
+            )
+
+    # Pass through Jicofo's bridge counts, so that one can alert when it sees
+    # no videobridge. If Jicofo is down these are absent.
+    try:
+        jicofo_metrics = requests.get(
+            "http://localhost:8888/metrics",
+            headers={"Accept": "text/plain"},
+            timeout=5,
+        ).text
+    except requests.RequestException:
+        jicofo_metrics = ""
+    output.extend(
+        line
+        for line in jicofo_metrics.splitlines()
+        if line.startswith("jitsi_jicofo_bridge_selector_bridge_count")
+    )
 
     # Return the Prometheus format response
     return Response("\n".join(output), mimetype='text/plain')

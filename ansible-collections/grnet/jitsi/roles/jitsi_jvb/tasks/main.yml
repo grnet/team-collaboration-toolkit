@@ -98,6 +98,29 @@
     name: jitsi-jvb
     enabled: true
 
+- name: Install jvb watchdog
+  ansible.builtin.copy:
+    src: jitsi-jvb-watchdog
+    dest: /usr/local/bin/jitsi-jvb-watchdog
+    mode: "0755"
+
+- name: Install jvb watchdog service and timer
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop:
+    - jitsi-jvb-watchdog.service
+    - jitsi-jvb-watchdog.timer
+  register: jitsi_jvb_watchdog_units
+
+- name: Enable and start jvb watchdog timer
+  ansible.builtin.systemd:
+    name: jitsi-jvb-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ jitsi_jvb_watchdog_units is changed }}"
+
 - name: Setup sip-communicator.properties
   ansible.builtin.template:
     src: jvb_sip-communicator.properties
