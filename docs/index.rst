@@ -46,6 +46,12 @@ Debian. Start reading from :ref:`guide_nextcloud`.
 
 .. toctree::
    :maxdepth: 1
+   :caption: grnet.openproject collection reference
+
+   openproject/openproject
+
+.. toctree::
+   :maxdepth: 1
    :caption: grnet.jitsi collection
 
    jitsi/architecture

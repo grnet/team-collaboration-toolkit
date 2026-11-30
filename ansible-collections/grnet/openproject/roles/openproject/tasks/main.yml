@@ -1,0 +1,100 @@
+---
+- name: Validate OpenProject settings
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Install the Docker SDK for Python
+  ansible.builtin.apt:
+    name: python3-docker
+
+- name: Create the OpenProject database user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ openproject_database_user }}"
+    password: "{{ openproject_database_password }}"
+    role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+  no_log: true
+
+- name: Create the OpenProject database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ openproject_database_name }}"
+    owner: "{{ openproject_database_user }}"
+    encoding: UTF8
+    template: template0
+
+# OpenProject's migrations create these with "IF NOT EXISTS" in pg_catalog,
+# which its non-superuser database user cannot do.
+- name: Create the PostgreSQL extensions OpenProject needs
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_ext:
+    name: "{{ item }}"
+    login_db: "{{ openproject_database_name }}"
+    schema: pg_catalog
+  loop:
+    - btree_gist
+    - pg_trgm
+    - unaccent
+
+# The container connects through the bind-mounted Unix socket, where peer
+# authentication cannot work, because its user does not exist on the host.
+- name: Allow password login for OpenProject on the PostgreSQL socket
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    regexp: '# managed by grnet\.openproject$'
+    line: >-
+      local {{ openproject_database_name }} {{ openproject_database_user }}
+      scram-sha-256 # managed by grnet.openproject
+    insertbefore: '^local\s'
+    firstmatch: true
+  notify: Reload PostgreSQL
+
+- name: Apply the PostgreSQL authentication change
+  ansible.builtin.meta: flush_handlers
+
+# No owner: the container gives them to its own user whenever it starts.
+- name: Create the OpenProject data directories
+  ansible.builtin.file:
+    path: "/var/lib/openproject/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - assets
+    - pgdata
+
+- name: Run the OpenProject container
+  community.docker.docker_container:
+    name: openproject
+    image: "openproject/openproject:{{ openproject_version }}"
+    restart_policy: unless-stopped
+    published_ports:
+      - "127.0.0.1:8091:80"
+    volumes:
+      - /var/lib/openproject/assets:/var/openproject/assets
+      # Unused with an external database; mounted so that Docker does not
+      # leave an anonymous volume behind on every upgrade.
+      - /var/lib/openproject/pgdata:/var/openproject/pgdata
+      - /var/run/postgresql:/var/run/postgresql
+    env:
+      DATABASE_URL: >-
+        postgres://{{ openproject_database_user }}:{{
+        openproject_database_password | urlencode | replace('/', '%2F') }}@/{{
+        openproject_database_name }}?host=/var/run/postgresql
+      SECRET_KEY_BASE: "{{ openproject_secret_key_base }}"
+      OPENPROJECT_HOST__NAME: "{{ openproject_fqdn }}"
+      OPENPROJECT_HTTPS: "{{ (openproject_ssl != 'off') | string | lower }}"
+      OPENPROJECT_DEFAULT__LANGUAGE: "{{ openproject_default_language }}"
+      OPENPROJECT_SEED__ADMIN__USER__PASSWORD: "{{ openproject_admin_password }}"
+      OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET: "false"
+  no_log: true
+
+- name: Configure the OpenProject reverse proxy
+  ansible.builtin.template:
+    src: "openproject.{{ webserver_type }}.conf.j2"
+    dest: "/etc/{{ 'apache2' if webserver_type == 'apache' else 'nginx' }}/snippets/{{ openproject_fqdn }}/openproject.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: "{{ 'Restart web server' if webserver_type == 'apache' else 'Reload web server' }}"

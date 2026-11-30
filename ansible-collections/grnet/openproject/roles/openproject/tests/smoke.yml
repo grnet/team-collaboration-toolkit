@@ -1,0 +1,31 @@
+---
+# Run against a deployed host with openproject_* settings in inventory.
+- name: Check the deployed OpenProject
+  hosts: all
+  gather_facts: false
+  vars:
+    # Not loaded with vars_files, which would override the inventory.
+    openproject_test_ssl: "{{ openproject_ssl | default('letsencrypt') }}"
+    openproject_test_url: "{{ 'http' if openproject_test_ssl == 'off' else 'https' }}://{{ openproject_fqdn }}"
+  tasks:
+    - name: Fetch the OpenProject login page
+      ansible.builtin.uri:
+        url: "{{ openproject_test_url }}/login"
+        validate_certs: "{{ openproject_test_ssl != 'self-signed' }}"
+        return_content: true
+      register: openproject_login
+
+    - name: Check the login page
+      ansible.builtin.assert:
+        that:
+          - "'text/html' in openproject_login.content_type"
+          - "'OpenProject' in openproject_login.content"
+
+    # These return status 500 unless the checks pass.
+    - name: Check the health of the web server, database and background worker
+      ansible.builtin.uri:
+        url: "{{ openproject_test_url }}/health_checks/{{ item }}"
+        validate_certs: "{{ openproject_test_ssl != 'self-signed' }}"
+      loop:
+        - web
+        - worker
