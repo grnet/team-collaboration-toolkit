@@ -1,0 +1,4 @@
+---
+# Verify Jicofo's view of bridge availability after deployment.
+jitsi_jvb_healthcheck_enabled: true
+jitsi_jvb_min_operational_bridges: 1

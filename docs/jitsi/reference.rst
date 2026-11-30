@@ -37,6 +37,13 @@ Variables and options
   registered in prosody, and subsequently the videobridges connect to
   prosody as this user. The user is also apparently used for SIP, but
   this is currently not supported by this role.
+- ``jitsi_jvb_healthcheck_enabled``: Verify operational bridge availability
+  after the videobridge role; default ``true``. Disable only for deliberate
+  maintenance.
+- ``jitsi_jvb_min_operational_bridges``: Minimum number of operational
+  videobridges Jicofo must see; a positive integer, default ``1``.
+  With ``serial``, the minimum must be satisfiable after every batch.
+  See :ref:`jitsi_deployment_verification`.
 - ``jitsi_jibri_password``, ``jitsi_recorder_password``: The passwords
   of the prosody ``jibri`` and ``recorder`` users, which are used by
   Jibri (see :ref:`jitsi_recording`).

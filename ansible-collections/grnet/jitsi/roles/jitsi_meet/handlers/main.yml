@@ -1,5 +1,10 @@
 ---
 
+# Load changed unit files and the Prosody drop-in before pending restarts.
+- name: Reload Jitsi systemd unit files
+  ansible.builtin.systemd:
+    daemon_reload: true
+
 # Prosody must restart before Jicofo, and videobridges after Jicofo has
 # recreated the brewery MUC; see roles/jitsi_jvb/files/jitsi-jvb-watchdog.
 - name: Restart prosody
