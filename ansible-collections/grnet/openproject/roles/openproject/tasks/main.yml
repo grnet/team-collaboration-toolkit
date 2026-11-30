@@ -49,7 +49,7 @@
       scram-sha-256 # managed by grnet.openproject
     insertbefore: '^local\s'
     firstmatch: true
-  notify: Reload PostgreSQL
+  notify: Restart PostgreSQL
 
 - name: Apply the PostgreSQL authentication change
   ansible.builtin.meta: flush_handlers
