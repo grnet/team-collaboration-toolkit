@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+ProxyPreserveHost On
+ProxyRequests Off
+RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+# Collaborative editing; keep idle websockets open like the nginx template.
+ProxyPass /hocuspocus http://127.0.0.1:8091/hocuspocus upgrade=websocket timeout=36000
+ProxyPassReverse /hocuspocus http://127.0.0.1:8091/hocuspocus
+ProxyPass / http://127.0.0.1:8091/
+ProxyPassReverse / http://127.0.0.1:8091/

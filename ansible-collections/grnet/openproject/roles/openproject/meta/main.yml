@@ -1,0 +1,13 @@
+---
+dependencies:
+  - role: aptiko.general.docker
+  - role: aptiko.general.website
+    website_domain: "{{ openproject_fqdn }}"
+    website_document_root: "/var/www/{{ openproject_fqdn }}"
+    website_ssl: "{{ openproject_ssl }}"
+
+galaxy_info:
+  author: Antonis Christofides
+  description: Run OpenProject in Docker with the host's PostgreSQL on Debian/Ubuntu
+  license: GPLv3
+  min_ansible_version: "2.19"

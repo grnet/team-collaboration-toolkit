@@ -1,0 +1,5 @@
+---
+openproject_ssl: letsencrypt
+openproject_database_name: openproject
+openproject_database_user: openproject
+openproject_default_language: en
