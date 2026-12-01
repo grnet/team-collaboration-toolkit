@@ -7,7 +7,7 @@ Requires=prosody.service
 
 [Service]
 Environment="JAVA_SYS_PROPS=-Dconfig.file=/etc/jitsi/jicofo/jicofo.conf -Djava.util.logging.config.file=/etc/jitsi/jicofo/logging.properties"
-ExecStart=/opt/jicofo/jitsi-meet-{{ jitsi_release_number }}/jicofo-{{ jicofo_build_number }}/jicofo.sh --domain={{ jitsi_fqdn }} --secret={{ jitsi_jicofo_secret }}
+ExecStart=/opt/jicofo/jitsi-meet-{{ jitsi_release_number }}/jicofo-{{ jicofo_build_number }}/jicofo.sh --domain={{ jitsi_fqdn }}
 Restart=on-failure
 RestartSec=5
 # The JVM exits with 143 on SIGTERM
