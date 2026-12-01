@@ -28,6 +28,14 @@ Variables and options
 - ``jitsi_local_recording_config``: A JS snippet with the Jitsi Meet
   configuration for ``localRecording``. The default is ``disable: true``.
   See :ref:`jitsi_recording` for more information.
+- ``jitsi_meet_channel_last_n``: The Jitsi Meet ``channelLastN``
+  setting: the maximum number of participants whose video each client
+  receives. An integer, at least ``-1``; the default is ``-1``
+  (unlimited). Limiting it (e.g. to ``20``) can reduce the load on the
+  videobridge and on the clients in large conferences.
+- ``jitsi_meet_config_extra``: A JS snippet with additional Jitsi Meet
+  configuration properties, added at the end of ``config``. The default
+  is empty. See :ref:`jitsi_customizations`.
 - ``jitsi_jicofo_password``, ``jitsi_jicofo_secret``: The Jicofo
   username is set as "focus", and the password is set to the value of
   ``jitsi_jicofo_password``.  It's not actually used anywhere (but has

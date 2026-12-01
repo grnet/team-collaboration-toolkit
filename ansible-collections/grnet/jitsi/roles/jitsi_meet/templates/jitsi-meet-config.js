@@ -15,8 +15,7 @@ var config = {
 
     enableNoAudioDetection: true,
     enableNoisyMicDetection: true,
-    liveStreamingEnabled: true,
-    channelLastN: -1,
+    channelLastN: {{ jitsi_meet_channel_last_n }},
     enableWelcomePage: true,
 
     p2p: {
@@ -63,4 +62,12 @@ var config = {
       enabled: true,
       collabServerBaseUrl: 'https://{{ jitsi_fqdn }}/',
     },
+{% if jitsi_meet_config_extra %}
+
+    // Site-specific settings (jitsi_meet_config_extra). In a JavaScript
+    // object literal the last definition of a property wins, so these
+    // replace any setting above with the same name (whole values, e.g.
+    // a whole p2p: { ... } object; there is no merging).
+    {{ jitsi_meet_config_extra | trim | indent(4) }}
+{% endif %}
 };

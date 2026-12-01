@@ -145,11 +145,26 @@
     state: directory
     mode: "0755"
 
+- name: Validate jitsi-meet configuration variables
+  ansible.builtin.assert:
+    that:
+      - jitsi_meet_channel_last_n is integer
+      - jitsi_meet_channel_last_n >= -1
+      - jitsi_meet_config_extra is string
+    fail_msg: >-
+      jitsi_meet_channel_last_n must be an integer greater than or equal
+      to -1, and jitsi_meet_config_extra a string.
+    quiet: true
+
+# The file is checked with node (installed for the excalidraw backend)
+# before it replaces the current one, so that a syntax error, e.g. in
+# jitsi_meet_config_extra, cannot break the web client.
 - name: Configure jitsi-meet
   ansible.builtin.template:
     src: jitsi-meet-config.js
     dest: /etc/jitsi/meet/{{ jitsi_fqdn }}-config.js
     mode: "0644"
+    validate: node --check %s
 
 - name: Configure nginx for jitsi-meet
   ansible.builtin.template:
