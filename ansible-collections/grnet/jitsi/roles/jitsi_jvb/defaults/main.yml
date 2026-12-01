@@ -1,0 +1,7 @@
+---
+# The XMPP server (prosody) the videobridge connects to. A videobridge on
+# the Jitsi Meet server itself connects over localhost; a separate
+# videobridge connects to jitsi_fqdn.
+jitsi_jvb_xmpp_host: >-
+  {{ 'localhost' if inventory_hostname in groups[jitsi_meet_group]
+  else jitsi_fqdn }}
