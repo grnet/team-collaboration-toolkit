@@ -30,3 +30,16 @@
   tags:
     - jitsi_statistics
   when: prometheus_server_ips|default([]) | length > 0
+
+# Apply pending restarts before ensuring Jicofo is running. This flushes
+# all notified handlers in the play, including the upstream JVB restart.
+- name: Run pending handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure Jicofo is enabled and running
+  ansible.builtin.systemd:
+    name: jitsi-jicofo
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode

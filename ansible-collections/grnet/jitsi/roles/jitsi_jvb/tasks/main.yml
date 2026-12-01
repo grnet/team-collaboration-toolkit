@@ -4,6 +4,18 @@
   delegate_to: "{{ groups[jitsi_meet_group][0] }}"
   delegate_facts: true
 
+- name: Validate jvb health check variables
+  ansible.builtin.assert:
+    that:
+      - >-
+        not (jitsi_jvb_healthcheck_enabled | bool)
+        or (jitsi_jvb_min_operational_bridges is integer
+            and jitsi_jvb_min_operational_bridges >= 1)
+    fail_msg: jitsi_jvb_min_operational_bridges must be a positive integer.
+    quiet: true
+  tags:
+    - always
+
 - name: Increase TaskMax
   ansible.builtin.lineinfile:
     path: /etc/systemd/system.conf
@@ -93,11 +105,6 @@
     jvb_build_number: "{{ get_jvb_build_number.stdout }}"
   notify: Restart jvb
 
-- name: Enable jvb service
-  ansible.builtin.service:
-    name: jitsi-jvb
-    enabled: true
-
 - name: Install jvb watchdog
   ansible.builtin.copy:
     src: jitsi-jvb-watchdog
@@ -162,3 +169,57 @@
     line: "udp dport 10000 accept"
   notify: Reload nftables
   when: base_setup_firewall | default(false)
+
+# Apply pending restarts (configuration changes, unit changes) before
+# making sure the service runs and checking the result. This runs all
+# pending handlers of the play, not only those of this role.
+- name: Run pending handlers
+  ansible.builtin.meta: flush_handlers
+  tags:
+    - jvbconf
+
+# Starts jvb if it is stopped (e.g. after a failure), without restarting
+# it if it is running. In check mode on a fresh installation the unit
+# does not exist yet, which is not an error.
+- name: Ensure jvb is enabled and running
+  ansible.builtin.systemd:
+    name: jitsi-jvb
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode
+  tags:
+    - jvbconf
+
+# Fail the play unless jicofo sees enough operational videobridges.
+# Allow time for the upstream watchdog timer to recover a failed MUC join.
+# Otherwise such a failure goes unnoticed: one-person conferences work,
+# but conferences fail when a second participant joins. This checks
+# bridge availability as seen by jicofo, not media: two-party calls may
+# use P2P and bypass the videobridge. Each videobridge checks the jicofo
+# of its own installation; with "serial", the check runs per batch.
+- name: Wait until jicofo sees operational videobridges
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8888/stats
+    method: GET
+    status_code: 200
+    return_content: true
+    timeout: 3
+    use_proxy: false
+  register: jitsi_jvb_jicofo_stats
+  until: >-
+    (jitsi_jvb_jicofo_stats.status | default(0)) == 200
+    and (jitsi_jvb_jicofo_stats.json | default(none)) is mapping
+    and (jitsi_jvb_jicofo_stats.json.bridge_selector | default(none)) is mapping
+    and (jitsi_jvb_jicofo_stats.json.bridge_selector.operational_bridge_count
+         | default(none)) is integer
+    and jitsi_jvb_jicofo_stats.json.bridge_selector.operational_bridge_count
+        >= jitsi_jvb_min_operational_bridges
+  retries: 48
+  delay: 5
+  delegate_to: "{{ groups[jitsi_meet_group][0] }}"
+  when:
+    - not ansible_check_mode
+    - jitsi_jvb_healthcheck_enabled | bool
+  tags:
+    - jvbconf

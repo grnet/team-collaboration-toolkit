@@ -247,6 +247,32 @@ this is::
 .. _prometheus_server_ips: https://aptikogeneral.readthedocs.io/en/latest/prometheus.html#parameters
 .. _prometheus_scrape_configs: https://aptikogeneral.readthedocs.io/en/latest/prometheus.html#parameters
 
+.. _jitsi_deployment_verification:
+
+Deployment verification
+=======================
+
+The Jicofo and videobridge roles ensure their services are enabled and
+running after applying pending configuration handlers. At the end of
+``jitsi_jvb``, each host queries its installation's Jicofo at
+``http://127.0.0.1:8888/stats`` on the Jitsi Meet server. The play fails
+unless Jicofo reports at least ``jitsi_jvb_min_operational_bridges``
+(default 1) operational bridges. The check is retried up to 48 times
+(49 attempts), 5 seconds apart, with a 3 second socket timeout per
+request. This gives the watchdog timer time to recover a failed MUC join;
+it is not a strict overall timeout. Unreachable or malformed responses
+also fail the check. It runs with ``--tags jvbconf`` on an already
+installed system and is skipped in check mode. Disable it for deliberate
+maintenance with ``jitsi_jvb_healthcheck_enabled: false``.
+
+With ``serial``, the threshold must be satisfiable after each batch.
+Use a lower threshold during deployment and verify full capacity
+separately if necessary. A passing count does not prove that every
+individual bridge is healthy or that media flows; two-party conferences
+may use P2P. Check ``journalctl -u jitsi-jvb -u jitsi-jvb-watchdog`` on
+bridge hosts and ``journalctl -u prosody -u jitsi-jicofo`` on the Jitsi
+Meet server if verification fails.
+
 .. _jitsi_whiteboard:
 
 Whiteboard

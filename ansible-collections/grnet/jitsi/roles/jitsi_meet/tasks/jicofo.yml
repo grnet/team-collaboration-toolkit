@@ -55,12 +55,9 @@
     mode: "0644"
   vars:
     jicofo_build_number: "{{ get_jicofo_build_number.stdout }}"
-  notify: Restart Jicofo
-
-- name: Enable Jicofo service
-  ansible.builtin.service:
-    name: jitsi-jicofo
-    enabled: true
+  notify:
+    - Reload Jitsi systemd unit files
+    - Restart Jicofo
 
 # Jicofo's unit Requires prosody, so stopping or restarting prosody stops or
 # restarts Jicofo; this makes starting prosody start Jicofo again too.
@@ -77,7 +74,9 @@
       Wants=jitsi-jicofo.service
     dest: /etc/systemd/system/prosody.service.d/jitsi-jicofo.conf
     mode: "0644"
-  notify: Restart Jicofo
+  notify:
+    - Reload Jitsi systemd unit files
+    - Restart Jicofo
 
 - name: Configure Jicofo
   ansible.builtin.template:
