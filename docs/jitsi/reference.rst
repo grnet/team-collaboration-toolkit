@@ -37,6 +37,11 @@ Variables and options
   registered in prosody, and subsequently the videobridges connect to
   prosody as this user. The user is also apparently used for SIP, but
   this is currently not supported by this role.
+- ``jitsi_jvb_xmpp_host``: The XMPP server the videobridge connects to,
+  a hostname or IP address (only checked for allowed characters:
+  letters, digits, dots, hyphens and colons). The default is ``localhost`` for the
+  videobridge on the Jitsi Meet server and ``jitsi_fqdn`` for any other
+  videobridge; you normally don't need to change it.
 - ``jitsi_jibri_password``, ``jitsi_recorder_password``: The passwords
   of the prosody ``jibri`` and ``recorder`` users, which are used by
   Jibri (see :ref:`jitsi_recording`).

@@ -17,7 +17,7 @@ http_default_host = "meet.jitsi";
 {% if coturn_fqdn | default('') != '' %}
 external_service_secret = "{{ jitsi_turn_secret }}";
 external_services = {
-    { type = "stun", host = "{{ coturn_fqdn }}", port = 3478 },
+    { type = "stun", host = "{{ coturn_fqdn }}", port = 3478, transport = "udp" },
     { type = "turn", host = "{{ coturn_fqdn }}", port = 3478, transport = "udp", secret = true, ttl = 86400, algorithm = "turn" },
     { type = "turns", host = "{{ coturn_fqdn }}", port = 5349, transport = "tcp", secret = true, ttl = 86400, algorithm = "turn" }{% if coturn_use_http_ports | default(true) %},
     { type = "turns", host = "{{ coturn_fqdn }}", port = 443, transport = "tcp", secret = true, ttl = 86400, algorithm = "turn" }
