@@ -247,6 +247,25 @@ this is::
 .. _prometheus_server_ips: https://aptikogeneral.readthedocs.io/en/latest/prometheus.html#parameters
 .. _prometheus_scrape_configs: https://aptikogeneral.readthedocs.io/en/latest/prometheus.html#parameters
 
+.. _jitsi_customizations:
+
+Site-specific Jitsi Meet configuration
+======================================
+
+Set ``jitsi_meet_config_extra`` in the inventory used by the team running
+the playbook, rather than editing the generated ``config.js``. For example::
+
+    jitsi_meet_config_extra: |
+      prejoinConfig: { enabled: true },
+      disableDeepLinking: true,
+
+Each property should end with a comma. The last definition of a property
+wins; nested objects are replaced, not merged. The snippet is trusted
+JavaScript served to every browser and must not contain secrets. The
+role validates the generated JavaScript with ``node --check`` before
+replacing the existing file. This is syntax validation, not a semantic
+validation of Jitsi settings.
+
 .. _jitsi_whiteboard:
 
 Whiteboard

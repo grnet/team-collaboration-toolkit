@@ -15,6 +15,7 @@
       - git
       - maven
       - unzip
+      - nodejs  # for validating config.js
     autoremove: true
 
 - name: Import certificates tasks
