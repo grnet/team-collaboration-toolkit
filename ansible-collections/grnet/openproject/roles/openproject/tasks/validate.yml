@@ -1,0 +1,22 @@
+---
+- name: Check OpenProject settings
+  ansible.builtin.assert:
+    that:
+      - openproject_version is defined
+      - openproject_version is string
+      - openproject_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+      - openproject_fqdn is defined
+      - openproject_fqdn is string
+      - openproject_fqdn is match('^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$')
+      - openproject_database_name is match('^[a-z_][a-z0-9_]*$')
+      - openproject_database_user is match('^[a-z_][a-z0-9_]*$')
+      - openproject_database_password | default('') | length > 0
+      - openproject_secret_key_base | default('') | length >= 64
+      - openproject_admin_password | default('') | length >= 10
+    fail_msg: >-
+      Set openproject_version to an exact image release such as "17.9.8",
+      openproject_fqdn, lowercase database and user names,
+      openproject_database_password, a random
+      openproject_secret_key_base of at least 64 characters, and an
+      openproject_admin_password of at least 10 characters.
+  no_log: true
