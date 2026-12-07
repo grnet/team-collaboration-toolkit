@@ -40,11 +40,9 @@ idea to vault the passwords/secrets. Here is an example::
     jitsi_release_number: 10978
     jitsi_meet_group: jitsi_meet
     jitsi_jicofo_password: topsecret1
-    jitsi_jicofo_secret: topsecret2
     jitsi_jvb_user: myvideobridgeuser
-    jitsi_jvb_password: topsecret3
-    jitsi_jvb_secret: topsecret4
-    jitsi_turn_secret: topsecret5
+    jitsi_jvb_password: topsecret2
+    jitsi_turn_secret: topsecret3
     coturn_fqdn: coturn.example.com
     coturn_letsencrypt_admin: admin@example.com
 
