@@ -63,4 +63,10 @@ var config = {
       enabled: true,
       collabServerBaseUrl: 'https://{{ jitsi_fqdn }}/',
     },
+{% if jitsi_meet_config_extra %}
+
+    // jitsi_meet_config_extra. A property defined again here replaces
+    // the one above (whole values; objects are not merged).
+{{ jitsi_meet_config_extra | trim }}
+{% endif %}
 };

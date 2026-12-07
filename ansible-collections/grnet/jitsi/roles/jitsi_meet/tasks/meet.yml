@@ -145,11 +145,16 @@
     state: directory
     mode: "0755"
 
+# Run with node (installed for the excalidraw backend) before installing,
+# so that an error in jitsi_meet_config_extra, such as a syntax error or
+# an unquoted string, can't break the web client.
 - name: Configure jitsi-meet
   ansible.builtin.template:
     src: jitsi-meet-config.js
     dest: /etc/jitsi/meet/{{ jitsi_fqdn }}-config.js
     mode: "0644"
+    validate: >-
+      node -e "require('vm').runInNewContext(require('fs').readFileSync(process.argv[1], 'utf8'))" %s
 
 - name: Configure nginx for jitsi-meet
   ansible.builtin.template:

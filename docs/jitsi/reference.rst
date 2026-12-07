@@ -28,6 +28,19 @@ Variables and options
 - ``jitsi_local_recording_config``: A JS snippet with the Jitsi Meet
   configuration for ``localRecording``. The default is ``disable: true``.
   See :ref:`jitsi_recording` for more information.
+- ``jitsi_meet_config_extra``: A JS snippet with more Jitsi Meet
+  configuration properties, added at the end of ``config`` in
+  ``config.js``. The default is empty. For example::
+
+      jitsi_meet_config_extra: |
+        channelLastN: 20,
+        prejoinConfig: { enabled: true },
+
+  A property given here replaces the one the role sets, if any, as a
+  whole (objects are not merged). The snippet is served to every
+  browser, so don't put secrets in it. The playbook fails without
+  changing ``config.js`` if the result doesn't run, e.g. because of a
+  syntax error or an unquoted string.
 - ``jitsi_jicofo_password``: Jicofo logs in to prosody as user "focus"
   with this password.
 - ``jitsi_jvb_user``, ``jitsi_jvb_password``: Username and password
