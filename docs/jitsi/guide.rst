@@ -46,6 +46,8 @@ idea to vault the passwords/secrets. Here is an example::
     coturn_fqdn: coturn.example.com
     coturn_letsencrypt_admin: admin@example.com
 
+.. _jitsi_playbook:
+
 Playbook
 ========
 
@@ -74,6 +76,22 @@ Use a playbook similar to this::
         - aptiko.general.base
         - role: grnet.webrtc.coturn
           coturn_static_auth_secret: "{{ jitsi_turn_secret }}"
+
+    - name: Check Jitsi
+      hosts: jitsi_meet
+      roles:
+        - grnet.jitsi.jitsi_check
+
+The last play makes the run fail if, at the end, Jicofo doesn't see
+enough operational videobridges, for example because a videobridge has a
+wrong password. Before failing it keeps trying for about four minutes
+(longer if Jicofo is slow to answer), so that the videobridge watchdog
+can recover a videobridge that started too early. By default one
+operational videobridge is enough, so with several videobridges a broken
+one goes unnoticed unless you set ``jitsi_check_min_operational_bridges``
+to their number. The check doesn't test that media flows, and it is
+skipped in check mode. On a new installation, set up the videobridges in
+the same run, or the check fails.
 
 Custom topology group names
 ===========================

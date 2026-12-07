@@ -1,0 +1,40 @@
+---
+# Retries for about four minutes, which gives jitsi-jvb-watchdog (every
+# minute) time to restart a videobridge that failed to join the brewery.
+- name: Wait until Jicofo sees enough operational videobridges
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8888/stats
+    timeout: 3
+    use_proxy: false
+  register: jitsi_check_stats
+  until: >-
+    (jitsi_check_stats.json.bridge_selector.operational_bridge_count | default(0) | int)
+    >= (jitsi_check_min_operational_bridges | int)
+  retries: 48
+  delay: 5
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: Check that Jicofo answered
+  ansible.builtin.assert:
+    that: jitsi_check_stats.status | default(-1) == 200
+    fail_msg: >-
+      Could not get Jicofo's statistics ({{ jitsi_check_stats.msg | default('') }}).
+      See "journalctl -u prosody -u jitsi-jicofo".
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Check that Jicofo sees enough operational videobridges
+  ansible.builtin.assert:
+    that: (jitsi_check_bridges | int) >= (jitsi_check_min_operational_bridges | int)
+    fail_msg: >-
+      Jicofo sees {{ jitsi_check_bridges }} operational videobridges;
+      at least {{ jitsi_check_min_operational_bridges }} are required.
+      On a new installation, set up the videobridges in the same run.
+      Otherwise see "journalctl -u prosody -u jitsi-jicofo" on this host and
+      "journalctl -u jitsi-jvb -u jitsi-jvb-watchdog" on the videobridges.
+    quiet: true
+  vars:
+    jitsi_check_bridges: >-
+      {{ jitsi_check_stats.json.bridge_selector.operational_bridge_count | default(0) | int }}
+  when: not ansible_check_mode

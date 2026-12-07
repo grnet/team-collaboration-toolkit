@@ -25,6 +25,9 @@ Variables and options
   ``jitsi_meet`` role.
 - ``jitsi_jibri_fqdn``: The domain name of the jibri server (used for
   downloading recordings).
+- ``jitsi_check_min_operational_bridges``: The number of operational
+  videobridges Jicofo must see for the ``jitsi_check`` role to succeed;
+  the default is 1. See :ref:`jitsi_playbook`.
 - ``jitsi_local_recording_config``: A JS snippet with the Jitsi Meet
   configuration for ``localRecording``. The default is ``disable: true``.
   See :ref:`jitsi_recording` for more information.
