@@ -57,11 +57,6 @@
     jicofo_build_number: "{{ get_jicofo_build_number.stdout }}"
   notify: Restart Jicofo
 
-- name: Enable Jicofo service
-  ansible.builtin.service:
-    name: jitsi-jicofo
-    enabled: true
-
 # Jicofo's unit Requires prosody, so stopping or restarting prosody stops or
 # restarts Jicofo; this makes starting prosody start Jicofo again too.
 - name: Create directory for prosody unit drop-ins

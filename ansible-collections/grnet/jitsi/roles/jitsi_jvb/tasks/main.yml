@@ -93,11 +93,6 @@
     jvb_build_number: "{{ get_jvb_build_number.stdout }}"
   notify: Restart jvb
 
-- name: Enable jvb service
-  ansible.builtin.service:
-    name: jitsi-jvb
-    enabled: true
-
 - name: Install jvb watchdog
   ansible.builtin.copy:
     src: jitsi-jvb-watchdog
@@ -162,3 +157,21 @@
     line: "udp dport 10000 accept"
   notify: Reload nftables
   when: base_setup_firewall | default(false)
+
+# Restarts from configuration changes (with daemon-reload and the new
+# system limits) must happen before starting jvb, so that a stopped jvb
+# doesn't start with an old unit file or old limits. This runs all the
+# play's pending handlers.
+- name: Run pending handlers
+  ansible.builtin.meta: flush_handlers
+  tags:
+    - jvbconf
+
+# If jvb is already running, this leaves it alone.
+- name: Enable and start jvb service
+  ansible.builtin.service:
+    name: jitsi-jvb
+    enabled: true
+    state: started
+  tags:
+    - jvbconf

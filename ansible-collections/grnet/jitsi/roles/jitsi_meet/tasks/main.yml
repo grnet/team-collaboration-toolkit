@@ -30,3 +30,17 @@
   tags:
     - jitsi_statistics
   when: prometheus_server_ips|default([]) | length > 0
+
+# Restarts from configuration changes (prosody first, with daemon-reload)
+# must happen before starting Jicofo, so that a stopped Jicofo doesn't
+# start with an old unit file or against an unconfigured prosody. This
+# runs all the play's pending handlers.
+- name: Run pending handlers
+  ansible.builtin.meta: flush_handlers
+
+# If Jicofo is already running, this leaves it alone.
+- name: Enable and start Jicofo service
+  ansible.builtin.service:
+    name: jitsi-jicofo
+    enabled: true
+    state: started
