@@ -15,7 +15,6 @@ var config = {
 
     enableNoAudioDetection: true,
     enableNoisyMicDetection: true,
-    liveStreamingEnabled: true,
     channelLastN: -1,
     enableWelcomePage: true,
 
