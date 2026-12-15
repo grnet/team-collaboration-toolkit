@@ -78,7 +78,7 @@
   ansible.builtin.template:
     src: jicofo.conf
     dest: /etc/jitsi/jicofo/jicofo.conf
-    mode: "0644"
+    mode: "0600"
   notify: Restart Jicofo
 
 - name: Configure Jicofo logging properties
