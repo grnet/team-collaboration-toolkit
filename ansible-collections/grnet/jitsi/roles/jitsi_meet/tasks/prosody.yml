@@ -35,10 +35,25 @@
   notify:
     - Restart prosody
 
+# prosodyctl accepts an empty password on stdin.
+- name: Check that prosody passwords are not empty
+  ansible.builtin.assert:
+    that: lookup("vars", item, default="undefined") | trim | length > 0
+    fail_msg: "{{ item }} is empty"
+  loop:
+    - jitsi_jicofo_password
+    - jitsi_jvb_password
+    - jitsi_jibri_password
+    - jitsi_recorder_password
+
+# Without a password argument, "prosodyctl register" asks for the password
+# twice on stdin. This keeps it out of the process list.
 - name: Create prosody user for Jicofo
   ansible.builtin.command:
-    cmd: prosodyctl register focus auth.meet.jitsi {{ jitsi_jicofo_password }}
+    cmd: prosodyctl register focus auth.meet.jitsi
+    stdin: "{{ jitsi_jicofo_password | trim }}\n{{ jitsi_jicofo_password | trim }}"
     creates: /var/lib/prosody/auth%2emeet%2ejitsi/accounts/focus.dat
+  no_log: true
 
 - name: Subscribe focus.meet.jitsi to prosody
   ansible.builtin.command:
@@ -48,9 +63,11 @@
 
 - name: Create prosody user for the videobridges
   ansible.builtin.command:
-    cmd: prosodyctl register {{ jitsi_jvb_user }} auth.meet.jitsi {{ jitsi_jvb_password }}
+    cmd: prosodyctl register {{ jitsi_jvb_user }} auth.meet.jitsi
+    stdin: "{{ jitsi_jvb_password | trim }}\n{{ jitsi_jvb_password | trim }}"
     creates: >-
       /var/lib/prosody/auth%2emeet%2ejitsi/accounts/{{ jitsi_jvb_user | replace(".", "%2e") | replace("-", "%2d") | replace("_", "%5f") }}.dat
+  no_log: true
 
 - name: Allow videobridges and jibri to access prosody through firewall
   ansible.builtin.lineinfile:
@@ -64,12 +81,16 @@
 
 - name: Create prosody user for jibri
   ansible.builtin.command:
-    cmd: prosodyctl register jibri auth.meet.jitsi {{ jitsi_jibri_password }}
+    cmd: prosodyctl register jibri auth.meet.jitsi
+    stdin: "{{ jitsi_jibri_password | trim }}\n{{ jitsi_jibri_password | trim }}"
     creates: /var/lib/prosody/auth%2emeet%2ejitsi/accounts/jibri.dat
+  no_log: true
   when: jitsi_jibri_password is defined
 
 - name: Create prosody user for recorder
   ansible.builtin.command:
-    cmd: prosodyctl register recorder recorder.meet.jitsi {{ jitsi_recorder_password }}
+    cmd: prosodyctl register recorder recorder.meet.jitsi
+    stdin: "{{ jitsi_recorder_password | trim }}\n{{ jitsi_recorder_password | trim }}"
     creates: /var/lib/prosody/recorder%2emeet%2ejitsi/accounts/recorder.dat
+  no_log: true
   when: jitsi_recorder_password is defined
