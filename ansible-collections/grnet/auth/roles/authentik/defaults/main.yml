@@ -1,0 +1,5 @@
+---
+authentik_ssl: letsencrypt
+authentik_database_name: authentik
+authentik_database_user: authentik
+authentik_environment: {}

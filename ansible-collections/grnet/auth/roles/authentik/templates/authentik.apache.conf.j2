@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+ProxyPreserveHost On
+ProxyRequests Off
+# Authentik trusts these headers, so never pass on what the client sent.
+# Apache adds the correct X-Forwarded-For and X-Forwarded-Host itself.
+RequestHeader unset X-Forwarded-For
+RequestHeader unset X-Forwarded-Host
+RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+# Keep idle websockets open like the nginx template.
+ProxyPass /ws/ http://127.0.0.1:8092/ws/ upgrade=websocket timeout=36000
+ProxyPassReverse /ws/ http://127.0.0.1:8092/ws/
+ProxyPass / http://127.0.0.1:8092/
+ProxyPassReverse / http://127.0.0.1:8092/
