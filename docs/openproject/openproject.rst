@@ -44,13 +44,8 @@ After the first installation, log in as ``admin`` with
 administrator's email address, configure email delivery and, if needed,
 LDAP authentication.
 
-The container is on Docker's default bridge network, so ``localhost`` inside
-it is the container, not the host: point SMTP to an external relay. If
-``base_setup_firewall`` is set, ``aptiko.general.base`` drops all forwarded
-traffic, so the container cannot open any outgoing connection, for example
-to an SMTP relay or an LDAP server. Users can still use OpenProject, but
-email and LDAP will not work until the firewall allows forwarding from
-``docker0``, which the base role currently provides no way to do.
+Inside the container, ``localhost`` is the container itself, not the host, so
+point SMTP to an external relay.
 
 Parameters
 ==========
