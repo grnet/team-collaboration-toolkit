@@ -132,13 +132,21 @@
     dest: /etc/jitsi/jvb/{{ item }}
     mode: "0644"
   with_items:
-    - config
     - jvb.conf
     - logging.properties
   tags:
     - jvbconf
   notify:
     - Restart jvb
+
+# Older versions of this role installed it. Nothing used it, and it
+# exposed the videobridge password.
+- name: Remove unused jvb config file
+  ansible.builtin.file:
+    path: /etc/jitsi/jvb/config
+    state: absent
+  tags:
+    - jvbconf
 
 - name: Allow nginx to proxy http requests
 
