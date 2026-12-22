@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Keycloak identity provider
+After=network.target postgresql.service
+
+[Service]
+User=keycloak
+Group=keycloak
+EnvironmentFile=/etc/opt/keycloak/environment
+ExecStart=/opt/keycloak/{{ keycloak_version }}/bin/kc.sh start --optimized
+Restart=on-failure
+RestartSec=5
+# The JVM exits with 143 on SIGTERM
+SuccessExitStatus=143
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

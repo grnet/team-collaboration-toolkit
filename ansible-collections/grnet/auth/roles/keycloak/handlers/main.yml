@@ -1,0 +1,6 @@
+---
+- name: Restart Keycloak
+  ansible.builtin.systemd_service:
+    name: keycloak
+    daemon_reload: true
+    state: restarted

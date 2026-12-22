@@ -1,0 +1,42 @@
+---
+# Run against a deployed host with keycloak_* settings in inventory.
+- name: Check the deployed Keycloak
+  hosts: all
+  gather_facts: false
+  vars:
+    # Not loaded with vars_files, which would override the inventory.
+    keycloak_test_ssl: "{{ keycloak_ssl | default('letsencrypt') }}"
+    keycloak_test_url: "{{ 'http' if keycloak_test_ssl == 'off' else 'https' }}://{{ keycloak_fqdn }}"
+  tasks:
+    # Fails unless Keycloak can use its database.
+    - name: Get the metadata of the master realm
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8093/realms/master/.well-known/openid-configuration
+      register: keycloak_metadata
+
+    - name: Check that Keycloak uses its public URL
+      ansible.builtin.assert:
+        that: keycloak_metadata.json.issuer == keycloak_test_url ~ '/realms/master'
+
+    - name: Check that the website exposes the realms
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: "{{ keycloak_test_url }}/realms/no-such-realm"
+        validate_certs: "{{ keycloak_test_ssl != 'self-signed' }}"
+        status_code: 404
+      register: keycloak_realm
+      failed_when: keycloak_realm.json.error | default('') != 'Realm does not exist'
+
+    # Run this from a machine other than the server, which always has access.
+    - name: Check that the website hides the administration pages
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: "{{ keycloak_test_url }}{{ item }}"
+        validate_certs: "{{ keycloak_test_ssl != 'self-signed' }}"
+        status_code: 403
+      loop:
+        - /admin/master/console/
+        - /realms/master
+      when: keycloak_admin_allowed_addresses | default([]) | length == 0

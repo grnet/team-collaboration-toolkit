@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+KC_DB_URL_HOST=127.0.0.1
+KC_DB_URL_DATABASE={{ keycloak_database_name }}
+KC_DB_USERNAME={{ keycloak_database_user }}
+# Keycloak expands "$" in KC_ variables, but not in KCRAW_ ones.
+KCRAW_DB_PASSWORD={{ keycloak_database_password | to_json(ensure_ascii=False) }}
+KCRAW_BOOTSTRAP_ADMIN_PASSWORD={{ keycloak_admin_password | to_json(ensure_ascii=False) }}
+# Don't open cluster ports.
+KC_CACHE=local
+KC_HTTP_ENABLED=true
+KC_HTTP_HOST=127.0.0.1
+KC_HTTP_PORT=8093
+KC_PROXY_HEADERS=xforwarded
+KC_HOSTNAME={{ 'http' if keycloak_ssl == 'off' else 'https' }}://{{ keycloak_fqdn }}
+# The default maximum, 512 MB, is too small for production.
+JAVA_OPTS_KC_HEAP="-Xms64m -Xmx1400m"

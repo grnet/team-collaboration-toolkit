@@ -1,0 +1,5 @@
+---
+keycloak_ssl: letsencrypt
+keycloak_database_name: keycloak
+keycloak_database_user: keycloak
+keycloak_admin_allowed_addresses: []

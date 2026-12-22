@@ -1,0 +1,39 @@
+# {{ ansible_managed }}
+# Keycloak trusts these headers, so never pass on what the client sent.
+proxy_http_version 1.1;
+proxy_set_header Host $http_host;
+proxy_set_header X-Forwarded-Host $http_host;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-Port $server_port;
+proxy_set_header X-Forwarded-Prefix "";
+# SAML and OpenID Connect redirects can exceed the default 4k header buffer.
+proxy_buffer_size 16k;
+proxy_buffers 8 16k;
+client_max_body_size 10M;
+
+# nginx decodes encoded slashes when it selects a location, but Keycloak
+# doesn't. Reject them in the path, as Apache does by default.
+if ($request_uri ~* "^[^?]*%2f") {
+    return 404;
+}
+
+# The admin console and the master realm, whose users are the administrators
+location / {
+    # The server itself
+    allow 127.0.0.0/8;
+    allow ::1;
+{% for address in ansible_all_ipv4_addresses + ansible_all_ipv6_addresses %}
+    allow {{ address }};
+{% endfor %}
+{% for address in keycloak_admin_allowed_addresses %}
+    allow {{ address }};
+{% endfor %}
+    deny all;
+    proxy_pass http://127.0.0.1:8093;
+}
+
+# What the users of the other realms need
+location ~ ^/(realms/(?!master(/|$))|resources/|\.well-known/) {
+    proxy_pass http://127.0.0.1:8093;
+}

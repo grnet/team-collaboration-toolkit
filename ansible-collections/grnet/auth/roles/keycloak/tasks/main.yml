@@ -1,0 +1,118 @@
+---
+- name: Validate Keycloak settings
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Install Java and download dependencies
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - default-jre-headless
+      - tar
+
+- name: Create the Keycloak service account
+  ansible.builtin.user:
+    name: keycloak
+    system: true
+    home: /opt/keycloak
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the Keycloak release directory
+  ansible.builtin.file:
+    path: "/opt/keycloak/{{ keycloak_version }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the selected Keycloak release
+  ansible.builtin.unarchive:
+    src: "https://github.com/keycloak/keycloak/releases/download/{{ keycloak_version }}/keycloak-{{ keycloak_version }}.tar.gz"
+    dest: "/opt/keycloak/{{ keycloak_version }}"
+    remote_src: true
+    extra_opts: [--strip-components=1]
+    owner: root
+    group: root
+    creates: "/opt/keycloak/{{ keycloak_version }}/built"
+
+# The service can't do this when it starts, because it can't write there.
+- name: Build the selected Keycloak release
+  ansible.builtin.shell:
+    cmd: bin/kc.sh build --db=postgres && touch built
+    chdir: "/opt/keycloak/{{ keycloak_version }}"
+    creates: "/opt/keycloak/{{ keycloak_version }}/built"
+  notify: Restart Keycloak
+
+- name: Create the Keycloak temporary data directory
+  ansible.builtin.file:
+    path: "/opt/keycloak/{{ keycloak_version }}/data"
+    state: directory
+    owner: keycloak
+    group: keycloak
+    mode: "0750"
+
+- name: Create the Keycloak configuration directory
+  ansible.builtin.file:
+    path: /etc/opt/keycloak
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the Keycloak database user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ keycloak_database_user }}"
+    password: "{{ keycloak_database_password }}"
+    role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+  no_log: true
+
+- name: Create the Keycloak database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ keycloak_database_name }}"
+    owner: "{{ keycloak_database_user }}"
+    encoding: UTF8
+    template: template0
+
+- name: Configure Keycloak
+  ansible.builtin.template:
+    src: environment.j2
+    dest: /etc/opt/keycloak/environment
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart Keycloak
+
+- name: Install the Keycloak systemd service
+  ansible.builtin.template:
+    src: keycloak.service.j2
+    dest: /etc/systemd/system/keycloak.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Keycloak
+
+- name: Configure the Keycloak reverse proxy
+  ansible.builtin.template:
+    src: "keycloak.{{ webserver_type }}.conf.j2"
+    dest: "/etc/{{ 'apache2' if webserver_type == 'apache' else 'nginx' }}/snippets/{{ keycloak_fqdn }}/keycloak.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: "{{ 'Restart web server' if webserver_type == 'apache' else 'Reload web server' }}"
+
+# Otherwise Keycloak would be started and soon afterwards restarted, which could
+# interrupt the creation of the database.
+- name: Apply the configuration changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Keycloak
+  ansible.builtin.systemd_service:
+    name: keycloak
+    daemon_reload: true
+    enabled: true
+    state: started

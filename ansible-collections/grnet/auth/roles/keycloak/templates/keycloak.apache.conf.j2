@@ -1,0 +1,25 @@
+# {{ ansible_managed }}
+ProxyPreserveHost On
+ProxyRequests Off
+# Keycloak trusts these headers, so never pass on what the client sent.
+# Apache adds the correct X-Forwarded-For and X-Forwarded-Host itself.
+RequestHeader unset X-Forwarded-For
+RequestHeader unset X-Forwarded-Host
+RequestHeader unset X-Forwarded-Prefix
+RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+RequestHeader set X-Forwarded-Port expr=%{SERVER_PORT}
+ProxyPass / http://127.0.0.1:8093/
+ProxyPassReverse / http://127.0.0.1:8093/
+
+# The admin console and the master realm, whose users are the administrators
+<Location "/">
+    Require local
+{% for address in keycloak_admin_allowed_addresses %}
+    Require ip {{ address }}
+{% endfor %}
+</Location>
+
+# What the users of the other realms need
+<LocationMatch "^/(realms/(?!master(/|$))|resources/|\.well-known/)">
+    Require all granted
+</LocationMatch>

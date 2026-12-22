@@ -1,0 +1,35 @@
+---
+- name: Check Keycloak settings
+  ansible.builtin.assert:
+    that:
+      - keycloak_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+      # Older releases may ignore KCRAW_ variables, or accept paths such as
+      # "/realms/master;x", which get past the reverse proxy's restrictions.
+      - keycloak_version is version('26.8.4', '>=')
+      - keycloak_fqdn is match('^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$')
+      - keycloak_database_name is match('^[a-z_][a-z0-9_]*$')
+      - keycloak_database_user is match('^[a-z_][a-z0-9_]*$')
+      - keycloak_database_password | default('') | length > 0
+      - keycloak_admin_password | default('') | length >= 10
+      - (keycloak_database_password | default('') ~ keycloak_admin_password | default('')) is not search('[\\x00-\\x1f]')
+      - keycloak_admin_allowed_addresses is not string
+      - keycloak_admin_allowed_addresses | reject('match', '^[0-9a-fA-F.:]+(/[0-9]+)?$') | length == 0
+    fail_msg: >-
+      Set keycloak_version to an exact release, "26.8.4" or later,
+      keycloak_fqdn, lowercase database and user names,
+      keycloak_database_password, and a keycloak_admin_password of at least 10
+      characters, without newlines or tabs. keycloak_admin_allowed_addresses
+      must be a list of IP addresses or networks, such as "192.0.2.0/24".
+  no_log: true
+
+# An invalid address would prevent the web server from starting.
+- name: Check the addresses that may access the Keycloak admin console
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - "import ipaddress, sys; ipaddress.ip_network(sys.argv[1], strict=False)"
+      - "{{ item }}"
+  loop: "{{ keycloak_admin_allowed_addresses }}"
+  changed_when: false
+  check_mode: false
