@@ -52,12 +52,6 @@ Debian. Start reading from :ref:`guide_nextcloud`.
 
 .. toctree::
    :maxdepth: 1
-   :caption: grnet.auth collection reference
-
-   auth/authentik
-
-.. toctree::
-   :maxdepth: 1
    :caption: grnet.jitsi collection
 
    jitsi/architecture
